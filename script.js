@@ -4,6 +4,9 @@ const loader = document.querySelector("#loader");
 const result = document.querySelector("#result");
 const errorBox = document.querySelector("#error");
 
+const locBtn = document.querySelector("#locBtn");
+const favCheck = document.querySelector("#favCheck");
+const favBox = document.querySelector("#favorites");
 const elCity = document.querySelector("#cityName");
 const elTemp = document.querySelector("#temperature");
 const elText = document.querySelector("#weatherText");
@@ -14,6 +17,7 @@ const elHum = document.querySelector("#humidity");
 const elTZ = document.querySelector("#timezone");
 const elUpd = document.querySelector("#updated");
 const elForecast = document.querySelector("#forecast");
+let currentCity="";
 
 const WEATHER = {
   0: { text: "Ясно", emoji: "☀️" },
@@ -74,7 +78,6 @@ async function loadByCity(city) {
       "&count=1&language=ru&format=json";
 
     const geoRes = await fetch(geoUrl);
-
     if (!geoRes.ok) {
       throw new Error("Не удалось найти город");
     }
@@ -118,6 +121,8 @@ async function loadByCity(city) {
     );
 
     renderForecast(weatherData.daily);
+    currentCity = name;
+    showFavs();
 
     localStorage.setItem("lastCity", name);
     input.value = name;
@@ -249,5 +254,76 @@ function hideError() {
   errorBox.textContent = "";
   errorBox.classList.add("hidden");
 }
+
+// Моё местоположение
+locBtn.addEventListener("click", () => {
+  navigator.geolocation.getCurrentPosition(
+    async (pos) => {
+      try {
+        toggleLoading(true);
+        hideError();
+
+        const url =
+          "https://api.open-meteo.com/v1/forecast?" +
+          "latitude=" + pos.coords.latitude +
+          "&longitude=" + pos.coords.longitude +
+          "&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code" +
+          "&daily=weather_code,temperature_2m_max,temperature_2m_min" +
+          "&wind_speed_unit=ms&forecast_days=7&timezone=auto";
+
+        const res = await fetch(url);
+        const data = await res.json();
+
+        currentCity = "";
+        renderCurrent({ name: "Моё местоположение", country: "" }, data.current, data.timezone);
+        renderForecast(data.daily);
+        showFavs();
+      } catch (error) {
+        showError("Не удалось получить погоду");
+      } finally {
+        toggleLoading(false);
+      }
+    },
+    () => showError("Разрешите доступ к местоположению в браузере")
+  );
+});
+
+// Избранное
+function getFavs() {
+  return JSON.parse(localStorage.getItem("favs") || "[]");
+}
+
+function showFavs() {
+  const favs = getFavs();
+  favBox.innerHTML = "";
+
+  favs.forEach((city) => {
+    const b = document.createElement("button");
+    b.textContent = city;
+    b.addEventListener("click", () => loadByCity(city));
+    favBox.appendChild(b);
+  });
+
+  favCheck.checked = favs.includes(currentCity);
+}
+
+favCheck.addEventListener("change", () => {
+  if (!currentCity) {
+    favCheck.checked = false;
+    return;
+  }
+
+  let favs = getFavs();
+  if (favCheck.checked) {
+    if (!favs.includes(currentCity)) favs.push(currentCity);
+  } else {
+    favs = favs.filter((c) => c !== currentCity);
+  }
+
+  localStorage.setItem("favs", JSON.stringify(favs));
+  showFavs();
+});
+
+showFavs();
 
 loadByCity(localStorage.getItem("Lastcity") || "Bishkek" );

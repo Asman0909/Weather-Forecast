@@ -248,6 +248,43 @@ h1 {
   text-decoration: underline;
 }
 
+.fav-btn {
+  background: none;
+  border: none;
+  font-size: 28px;
+  line-height: 1;
+  color: #f59e0b;
+  cursor: pointer;
+}
+
+.favorites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.fav-chip {
+  padding: 6px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #ffffff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.fav-chip:hover { background: #eff6ff; }
+
+#locBtn {
+  padding: 12px 16px;
+  border: 1px solid #2563eb;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #2563eb;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 @media (max-width: 720px) {
   body {
     padding: 18px 12px;
